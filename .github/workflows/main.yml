@@ -1,0 +1,32 @@
+name: Build ESPHome Firmware
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'yambms-luxpower.yaml'
+      - '.github/workflows/main.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install ESPHome
+        run: pip install esphome
+
+      - name: Compile firmware
+        run: esphome compile yambms-luxpower.yaml
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yambms-firmware
+          path: .esphome/build/*/firmware*.bin
