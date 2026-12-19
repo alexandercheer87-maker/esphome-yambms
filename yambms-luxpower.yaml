@@ -116,8 +116,8 @@ interval:
     then:
       - lambda: |-
           // 1. Защита от NaN при временном обрыве BLE одной из BMS
-          float v1 = id(bms1_voltage).state;
-          float v2 = id(bms2_voltage).state;
+          float v1 = id(bms_1_voltage).state;
+          float v2 = id(bms_2_voltage).state;
           float voltage = 0.0f;
           if (!isnan(v1) && !isnan(v2)) {
             voltage = (v1 + v2) / 2.0f;
@@ -140,10 +140,6 @@ interval:
           if (isnan(curr_val)) curr_val = 0.0f;
 
           // --- 0x351: Лимиты заряда/разряда (8S LiFePO4 24V, 300Ah) ---
-          // Charge Voltage: 28.4V -> 284 (0.1V/bit)
-          // Max Charge Current: 100.0A -> 1000 (0.1A/bit)
-          // Max Discharge Current: 100.0A -> 1000 (0.1A/bit)
-          // Discharge Voltage Limit: 23.2V -> 232 (0.1V/bit)
           uint16_t charge_v = 284;
           uint16_t charge_i = 1000;
           uint16_t discharge_i = 1000;
@@ -186,6 +182,6 @@ interval:
 
           // --- 0x35C: Флаги разрешения (0xC0 = Charge Enable + Discharge Enable) ---
           std::vector<uint8_t> d35c = {
-            0xC0, 0x00
+            0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
           };
           id(canbus_luxpower).send_data(0x35C, false, d35c);
