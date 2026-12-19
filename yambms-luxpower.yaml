@@ -1,6 +1,15 @@
-esphome:
+substitutions:
   name: yambms-luxpower
-  friendly_name: YamBMS LuxPower
+  friendly_name: "YamBMS LuxPower 24V 300Ah"
+  tx_pin: GPIO22
+  rx_pin: GPIO21
+  can_bit_rate: 500kbps
+  yambms_battery_capacity: "300"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2024.11.0
 
 esp32:
   board: esp32dev
@@ -8,26 +17,51 @@ esp32:
     type: esp-idf
 
 logger:
+  level: INFO
 
 wifi:
   ssid: "TP-Link_IoT"
   password: "15062019"
+  manual_ip:
+    static_ip: 192.168.0.129
+    gateway: 192.168.0.1
+    subnet: 255.255.255.0
 
 api:
 ota:
   - platform: esphome
 
+external_components:
+  - source: github://syssi/esphome-jbd-bms@main
+    refresh: 0s
+  - source: github://Sleeper85/esphome-yambms@main
+    refresh: 0s
+
 esp32_ble_tracker:
+  scan_parameters:
+    active: true
 
 ble_client:
   - mac_address: "A5:C2:3A:55:CB:BB"
-    id: jbd_bms_1
+    id: ble_client_bms_1
   - mac_address: "A5:C2:3A:32:CF:42"
-    id: jbd_bms_2
+    id: ble_client_bms_2
 
-canbus:
-  - platform: esp32_can
-    tx_pin: GPIO22
-    rx_pin: GPIO21
-    can_id: 4
-    bit_rate: 500kbps
+jbd_bms_ble:
+  - ble_client_id: ble_client_bms_1
+    id: bms_1
+    update_interval: 10s
+  - ble_client_id: ble_client_bms_2
+    id: bms_2
+    update_interval: 10s
+
+packages:
+  yambms:
+    github:
+      url: https://github.com/Sleeper85/esphome-yambms
+      ref: main
+      refresh: 0s
+    files:
+      - packages/yambms/yambms.yaml
+      - packages/yambms/yambms_canbus.yaml
+      - packages/bms/bms_combine_jbd_ble_minimal.yaml
