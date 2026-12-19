@@ -29,8 +29,12 @@ wifi:
     subnet: 255.255.255.0
 
 api:
+
 ota:
   - platform: esphome
+
+web_server:
+  port: 80
 
 external_components:
   - source: github://syssi/esphome-jbd-bms@main
@@ -94,11 +98,13 @@ sensor:
     accuracy_decimals: 0
     update_interval: 10s
     lambda: |-
-      if (!isnan(id(bms_1_soc).state) && !isnan(id(bms_2_soc).state)) {
+      bool ok1 = !std::isnan(id(bms_1_soc).state);
+      bool ok2 = !std::isnan(id(bms_2_soc).state);
+      if (ok1 && ok2) {
         return (id(bms_1_soc).state + id(bms_2_soc).state) / 2.0f;
       }
-      if (!isnan(id(bms_1_soc).state)) return id(bms_1_soc).state;
-      if (!isnan(id(bms_2_soc).state)) return id(bms_2_soc).state;
+      if (ok1) return id(bms_1_soc).state;
+      if (ok2) return id(bms_2_soc).state;
       return {};
   - platform: template
     name: "Pack 300Ah Current"
@@ -107,42 +113,63 @@ sensor:
     accuracy_decimals: 1
     update_interval: 10s
     lambda: |-
-      float i1 = isnan(id(bms_1_current).state) ? 0.0f : id(bms_1_current).state;
-      float i2 = isnan(id(bms_2_current).state) ? 0.0f : id(bms_2_current).state;
+      float i1 = std::isnan(id(bms_1_current).state) ? 0.0f : id(bms_1_current).state;
+      float i2 = std::isnan(id(bms_2_current).state) ? 0.0f : id(bms_2_current).state;
       return i1 + i2;
+
+switch:
+  - platform: template
+    name: "BLE BMS 1 Link"
+    id: ble_bms_1_link
+    optimistic: true
+    restore_mode: ALWAYS_ON
+    turn_on_action:
+      - lambda: 'id(ble_client_bms_1).set_enabled(true);'
+    turn_off_action:
+      - lambda: 'id(ble_client_bms_1).set_enabled(false);'
+  - platform: template
+    name: "BLE BMS 2 Link"
+    id: ble_bms_2_link
+    optimistic: true
+    restore_mode: ALWAYS_ON
+    turn_on_action:
+      - lambda: 'id(ble_client_bms_2).set_enabled(true);'
+    turn_off_action:
+      - lambda: 'id(ble_client_bms_2).set_enabled(false);'
 
 interval:
   - interval: 2s
     then:
       - lambda: |-
-          // 1. Защита от NaN при временном обрыве BLE одной из BMS
           float v1 = id(bms_1_voltage).state;
           float v2 = id(bms_2_voltage).state;
           float voltage = 0.0f;
-          if (!isnan(v1) && !isnan(v2)) {
+          bool ok1 = !std::isnan(v1);
+          bool ok2 = !std::isnan(v2);
+
+          if (ok1 && ok2) {
             voltage = (v1 + v2) / 2.0f;
-          } else if (!isnan(v1)) {
+          } else if (ok1) {
             voltage = v1;
-          } else if (!isnan(v2)) {
+          } else if (ok2) {
             voltage = v2;
           } else {
-            // Если обе BMS не на связи — не шлём нулевой пакет, чтобы не вызвать W004 / Low SOC
             ESP_LOGW("yambms", "Both BMS unavailable, skipping CAN frame");
             return;
           }
 
           float soc_val = id(pack_soc).state;
-          if (isnan(soc_val)) soc_val = 50.0f;
+          if (std::isnan(soc_val)) soc_val = 50.0f;
           if (soc_val < 0.0f) soc_val = 0.0f;
           if (soc_val > 100.0f) soc_val = 100.0f;
 
           float curr_val = id(pack_current).state;
-          if (isnan(curr_val)) curr_val = 0.0f;
+          if (std::isnan(curr_val)) curr_val = 0.0f;
 
-          // --- 0x351: Лимиты заряда/разряда (8S LiFePO4 24V, 300Ah) ---
+          // 0x351: 8S LiFePO4 24V (28.4V charge, 100A charge, 140A discharge, 23.2V cutoff)
           uint16_t charge_v = 284;
           uint16_t charge_i = 1000;
-          uint16_t discharge_i = 1000;
+          uint16_t discharge_i = 1400;
           uint16_t discharge_v = 232;
           std::vector<uint8_t> d351 = {
             (uint8_t)(charge_v & 0xFF), (uint8_t)(charge_v >> 8),
@@ -152,8 +179,8 @@ interval:
           };
           id(canbus_luxpower).send_data(0x351, false, d351);
 
-          // --- 0x355: SOC и SOH ---
-          uint16_t soc = (uint16_t)roundf(soc_val);
+          // 0x355: SOC & SOH
+          uint16_t soc = (uint16_t)std::lround(soc_val);
           uint16_t soh = 100;
           std::vector<uint8_t> d355 = {
             (uint8_t)(soc & 0xFF), (uint8_t)(soc >> 8),
@@ -162,10 +189,10 @@ interval:
           };
           id(canbus_luxpower).send_data(0x355, false, d355);
 
-          // --- 0x356: Напряжение (0.01V), Ток (0.1A), Температура (0.1C) ---
-          int16_t v_can = (int16_t)roundf(voltage * 100.0f);
-          int16_t i_can = (int16_t)roundf(curr_val * 10.0f);
-          int16_t t_can = 250; // 25.0 C
+          // 0x356: Voltage (0.01V), Current (0.1A), Temp (0.1C)
+          int16_t v_can = (int16_t)std::lround(voltage * 100.0f);
+          int16_t i_can = (int16_t)std::lround(curr_val * 10.0f);
+          int16_t t_can = 250;
           std::vector<uint8_t> d356 = {
             (uint8_t)(v_can & 0xFF), (uint8_t)(v_can >> 8),
             (uint8_t)(i_can & 0xFF), (uint8_t)(i_can >> 8),
@@ -174,13 +201,13 @@ interval:
           };
           id(canbus_luxpower).send_data(0x356, false, d356);
 
-          // --- 0x359: Флаги аварий и предупреждений (0x00 = всё ОК, нет W004) ---
+          // 0x359: Fault/Warning flags (OK)
           std::vector<uint8_t> d359 = {
             0x00, 0x00, 0x00, 0x00, 0x01, 0x50, 0x4E, 0x00
           };
           id(canbus_luxpower).send_data(0x359, false, d359);
 
-          // --- 0x35C: Флаги разрешения (0xC0 = Charge Enable + Discharge Enable) ---
+          // 0x35C: Charge & Discharge enable
           std::vector<uint8_t> d35c = {
             0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
           };
