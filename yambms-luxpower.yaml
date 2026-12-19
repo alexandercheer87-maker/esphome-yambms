@@ -1,0 +1,31 @@
+esphome:
+  name: yambms-luxpower
+  friendly_name: YamBMS LuxPower
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+wifi:
+  ssid: "TP-Link_IoT"
+  password: "15062019"
+
+api:
+ota:
+  - platform: esphome
+
+esp32_ble_tracker:
+
+ble_client:
+  - mac_address: "A5:C2:3A:55:CB:BB"
+    id: jbd_bms_1
+
+canbus:
+  - platform: esp32_can
+    tx_pin: GPIO22
+    rx_pin: GPIO21
+    can_id: 4
+    bit_rate: 500kbps
