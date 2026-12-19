@@ -29,13 +29,17 @@ jobs:
       - name: Compile firmware
         run: esphome compile yambms-luxpower.yaml
 
-      - name:   - name: Upload firmware artifact
-    uses: actions/upload-artifact@v4
-    with:
-      name: yambms-firmware
-      include-hidden-files: true
-      path: |
-        **/firmware.factory.bin
-        **/firmware.bin
-        **/.pioenvs/yambms-luxpower/*.bin
-      if-no-files-found: warn
+      - name: Find compiled firmware
+        run: |
+          find . -maxdepth 7 \( -name "firmware*.bin" -o -name "bootloader*.bin" -o -name "partitions*.bin" \) -print
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yambms-firmware
+          include-hidden-files: true
+          path: |
+            **/firmware*.bin
+            **/bootloader*.bin
+            **/partitions*.bin
+          if-no-files-found: warn
