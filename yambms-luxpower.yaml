@@ -1,6 +1,9 @@
 substitutions:
   name: yambms-luxpower
   friendly_name: "YamBMS LuxPower 24V 300Ah"
+  tx_pin: GPIO22
+  rx_pin: GPIO21
+  can_bit_rate: 500kbps
 
 esphome:
   name: ${name}
@@ -14,6 +17,8 @@ esp32:
 
 logger:
   level: INFO
+  logs:
+    canbus: DEBUG
 
 wifi:
   ssid: "TP-Link_IoT"
@@ -50,3 +55,34 @@ jbd_bms_ble:
   - ble_client_id: ble_client_bms_2
     id: bms_2
     update_interval: 10s
+
+canbus:
+  - platform: esp32_can
+    id: canbus_luxpower
+    tx_pin: ${tx_pin}
+    rx_pin: ${rx_pin}
+    bit_rate: ${can_bit_rate}
+
+sensor:
+  - platform: jbd_bms_ble
+    jbd_bms_ble_id: bms_1
+    state_of_charge:
+      name: "BMS 1 SOC"
+      id: bms_1_soc
+    total_voltage:
+      name: "BMS 1 Voltage"
+      id: bms_1_voltage
+    current:
+      name: "BMS 1 Current"
+      id: bms_1_current
+  - platform: jbd_bms_ble
+    jbd_bms_ble_id: bms_2
+    state_of_charge:
+      name: "BMS 2 SOC"
+      id: bms_2_soc
+    total_voltage:
+      name: "BMS 2 Voltage"
+      id: bms_2_voltage
+    current:
+      name: "BMS 2 Current"
+      id: bms_2_current
