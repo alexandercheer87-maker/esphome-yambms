@@ -62,6 +62,7 @@ canbus:
     id: canbus_luxpower
     tx_pin: ${tx_pin}
     rx_pin: ${rx_pin}
+    can_id: 4
     bit_rate: ${can_bit_rate}
 
 sensor:
