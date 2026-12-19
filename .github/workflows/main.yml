@@ -2,6 +2,10 @@ name: Build ESPHome Firmware
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'yambms-luxpower.yaml'
+      - '.github/workflows/main.yml'
   push:
     paths:
       - 'yambms-luxpower.yaml'
@@ -25,12 +29,11 @@ jobs:
       - name: Compile firmware
         run: esphome compile yambms-luxpower.yaml
 
-    - name: Upload firmware artifact
-  uses: actions/upload-artifact@v4
-  with:
-    name: yambms-firmware
-    path: |
-      .esphome/build/**/*.bin
-      .esphome/build/**/.pioenvs/**/firmware*.bin
-    if-no-files-found: warn
-
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yambms-firmware
+          path: |
+            .esphome/build/**/*.bin
+            .esphome/build/**/.pioenvs/**/firmware*.bin
+          if-no-files-found: warn
