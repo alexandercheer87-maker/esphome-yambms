@@ -59,5 +59,3 @@ packages:
     refresh: 0s
     files:
       - packages/yambms/yambms.yaml
-      - packages/yambms/yambms_canbus.yaml
-      - packages/bms/bms_combine_jbd_ble_minimal.yaml
