@@ -3,6 +3,7 @@ substitutions:
   friendly_name: "YamBMS LuxPower 24V 300Ah"
   tx_pin: GPIO22
   rx_pin: GPIO21
+  can_id: 4
   can_bit_rate: 500kbps
 
 esphome:
