@@ -18,7 +18,7 @@ esp32:
 logger:
   level: INFO
   logs:
-    canbus: DEBUG
+    canbus: INFO
 
 wifi:
   ssid: "TP-Link_IoT"
