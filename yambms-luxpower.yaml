@@ -22,6 +22,8 @@ esp32_ble_tracker:
 ble_client:
   - mac_address: "A5:C2:3A:55:CB:BB"
     id: jbd_bms_1
+  - mac_address: "A5:C2:3A:32:CF:42"
+    id: jbd_bms_2
 
 canbus:
   - platform: esp32_can
