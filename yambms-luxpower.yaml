@@ -54,10 +54,9 @@ jbd_bms_ble:
 
 packages:
   yambms:
-    github:
-      url: https://github.com/alexandercheer87-maker/esphome-yambms
-      ref: main
-      refresh: 0s
+    url: https://github.com/alexandercheer87-maker/esphome-yambms
+    ref: main
+    refresh: 0s
     files:
       - packages/yambms/yambms.yaml
       - packages/yambms/yambms_canbus.yaml
