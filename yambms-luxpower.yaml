@@ -118,3 +118,44 @@ interval:
           canbus_id: canbus_luxpower
           can_id: 0x351
           data: [0x10, 0x02, 0xE8, 0x03, 0xE8, 0x03, 0x00, 0x00]
+      - canbus.send:
+          canbus_id: canbus_luxpower
+          can_id: 0x355
+          data: !lambda |-
+            uint16_t soc = 50;
+            if (!isnan(id(pack_soc).state)) {
+              soc = (uint16_t) roundf(id(pack_soc).state);
+            }
+            uint16_t soh = 100;
+            return {
+              (uint8_t)(soc & 0xFF), (uint8_t)((soc >> 8) & 0xFF),
+              (uint8_t)(soh & 0xFF), (uint8_t)((soh >> 8) & 0xFF),
+              0x00, 0x00, 0x00, 0x00
+            };
+      - canbus.send:
+          canbus_id: canbus_luxpower
+          can_id: 0x356
+          data: !lambda |-
+            float v1 = id(bms_1_voltage).state;
+            float v2 = id(bms_2_voltage).state;
+            float v_avg = 26.4f;
+            if (!isnan(v1) && !isnan(v2)) {
+              v_avg = (v1 + v2) / 2.0f;
+            } else if (!isnan(v1)) {
+              v_avg = v1;
+            } else if (!isnan(v2)) {
+              v_avg = v2;
+            }
+            int16_t v_raw = (int16_t) roundf(v_avg * 100.0f);
+
+            float curr = isnan(id(pack_current).state) ? 0.0f : id(pack_current).state;
+            int16_t i_raw = (int16_t) roundf(curr * 10.0f);
+
+            int16_t t_raw = 250; // 25.0 C
+
+            return {
+              (uint8_t)(v_raw & 0xFF), (uint8_t)((v_raw >> 8) & 0xFF),
+              (uint8_t)(i_raw & 0xFF), (uint8_t)((i_raw >> 8) & 0xFF),
+              (uint8_t)(t_raw & 0xFF), (uint8_t)((t_raw >> 8) & 0xFF),
+              0x00, 0x00
+            };
