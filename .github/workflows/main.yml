@@ -1,41 +1,69 @@
-name: Build ESPHome Firmware
+esphome:
+  name: yambms-luxpower
+  friendly_name: YamBMS LuxPower
 
-on:
-  workflow_dispatch:
-  pull_request:
-    paths:
-      - 'yambms-luxpower.yaml'
-      - '.github/workflows/main.yml'
-  push:
-    paths:
-      - 'yambms-luxpower.yaml'
-      - '.github/workflows/main.yml'
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+logger:
+  level: INFO
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+wifi:
+  ssid: "TP-Link_IoT"
+  password: "15062019"
 
-      - name: Install ESPHome
-        run: pip install esphome
+api:
+  encryption:
+    key: null
 
-      - name: Compile firmware
-        run: esphome compile yambms-luxpower.yaml
+ota:
+  - platform: esphome
 
-      - name:   - name: Upload firmware artifact
-    uses: actions/upload-artifact@v4
-    with:
-      name: yambms-firmware
-      include-hidden-files: true
-      path: |
-        **/firmware.factory.bin
-        **/firmware.bin
-        **/.pioenvs/yambms-luxpower/*.bin
-      if-no-files-found: warn
+web_server:
+  port: 80
+  local: true
+
+esp32_ble_tracker:
+  scan_parameters:
+    interval: 320ms
+    window: 30ms
+    active: true
+
+ble_client:
+  - mac_address: "A5:C2:3A:55:CB:BB"
+    id: jbd_bms_1
+    auto_connect: true
+  - mac_address: "A5:C2:3A:32:CF:42"
+    id: jbd_bms_2
+    auto_connect: true
+
+canbus:
+  - platform: esp32_can
+    tx_pin: GPIO22
+    rx_pin: GPIO21
+    can_id: 4
+    bit_rate: 500kbps
+
+binary_sensor:
+  - platform: ble_presence
+    mac_address: "A5:C2:3A:55:CB:BB"
+    name: "BAT1 BLE Online"
+  - platform: ble_presence
+    mac_address: "A5:C2:3A:32:CF:42"
+    name: "Bat2 BLE Online"
+
+sensor:
+  - platform: wifi_signal
+    name: "WiFi RSSI"
+    update_interval: 30s
+  - platform: uptime
+    name: "Uptime"
+    update_interval: 30s
+  - platform: ble_rssi
+    mac_address: "A5:C2:3A:55:CB:BB"
+    name: "BAT1 RSSI"
+  - platform: ble_rssi
+    mac_address: "A5:C2:3A:32:CF:42"
+    name: "Bat2 RSSI"
