@@ -1,69 +1,34 @@
-esphome:
-  name: yambms-luxpower
-  friendly_name: YamBMS LuxPower
+name: Build ESPHome Firmware
 
-esp32:
-  board: esp32dev
-  framework:
-    type: esp-idf
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'yambms-luxpower.yaml'
+      - '.github/workflows/main.yml'
 
-logger:
-  level: INFO
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-wifi:
-  ssid: "TP-Link_IoT"
-  password: "15062019"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-api:
-  encryption:
-    key: null
+      - name: Install ESPHome
+        run: pip install esphome
 
-ota:
-  - platform: esphome
+      - name: Compile firmware
+        run: esphome compile yambms-luxpower.yaml
 
-web_server:
-  port: 80
-  local: true
-
-esp32_ble_tracker:
-  scan_parameters:
-    interval: 320ms
-    window: 30ms
-    active: true
-
-ble_client:
-  - mac_address: "A5:C2:3A:55:CB:BB"
-    id: jbd_bms_1
-    auto_connect: true
-  - mac_address: "A5:C2:3A:32:CF:42"
-    id: jbd_bms_2
-    auto_connect: true
-
-canbus:
-  - platform: esp32_can
-    tx_pin: GPIO22
-    rx_pin: GPIO21
-    can_id: 4
-    bit_rate: 500kbps
-
-binary_sensor:
-  - platform: ble_presence
-    mac_address: "A5:C2:3A:55:CB:BB"
-    name: "BAT1 BLE Online"
-  - platform: ble_presence
-    mac_address: "A5:C2:3A:32:CF:42"
-    name: "Bat2 BLE Online"
-
-sensor:
-  - platform: wifi_signal
-    name: "WiFi RSSI"
-    update_interval: 30s
-  - platform: uptime
-    name: "Uptime"
-    update_interval: 30s
-  - platform: ble_rssi
-    mac_address: "A5:C2:3A:55:CB:BB"
-    name: "BAT1 RSSI"
-  - platform: ble_rssi
-    mac_address: "A5:C2:3A:32:CF:42"
-    name: "Bat2 RSSI"
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yambms-luxpower-firmware
+          path: .esphome/build/yambms-luxpower/.pioenvs/yambms-luxpower/firmware.factory.bin
