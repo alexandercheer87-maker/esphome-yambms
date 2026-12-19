@@ -3,7 +3,6 @@ substitutions:
   friendly_name: "YamBMS LuxPower 24V 300Ah"
   tx_pin: GPIO22
   rx_pin: GPIO21
-  can_id: 4
   can_bit_rate: 500kbps
 
 esphome:
@@ -88,3 +87,34 @@ sensor:
     current:
       name: "BMS 2 Current"
       id: bms_2_current
+  - platform: template
+    name: "Pack 300Ah SOC"
+    id: pack_soc
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: |-
+      if (!isnan(id(bms_1_soc).state) && !isnan(id(bms_2_soc).state)) {
+        return (id(bms_1_soc).state + id(bms_2_soc).state) / 2.0f;
+      }
+      if (!isnan(id(bms_1_soc).state)) return id(bms_1_soc).state;
+      if (!isnan(id(bms_2_soc).state)) return id(bms_2_soc).state;
+      return {};
+  - platform: template
+    name: "Pack 300Ah Current"
+    id: pack_current
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      float i1 = isnan(id(bms_1_current).state) ? 0.0f : id(bms_1_current).state;
+      float i2 = isnan(id(bms_2_current).state) ? 0.0f : id(bms_2_current).state;
+      return i1 + i2;
+
+interval:
+  - interval: 2s
+    then:
+      - canbus.send:
+          canbus_id: canbus_luxpower
+          can_id: 0x351
+          data: [0x10, 0x02, 0xE8, 0x03, 0xE8, 0x03, 0x00, 0x00]
