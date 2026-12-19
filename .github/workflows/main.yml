@@ -29,4 +29,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: yambms-firmware
-          path: .esphome/build/*/firmware*.bin
+          path:
+        .esphome/build/**/firmware.factory.bin
+        .esphome/build/**/firmware.ota.bin
+        .esphome/build/**/firmware.bin
