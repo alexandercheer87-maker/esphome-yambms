@@ -28,8 +28,6 @@ wifi:
     gateway: 192.168.0.1
     subnet: 255.255.255.0
 
-api:
-
 ota:
   - platform: esphome
   - platform: web_server
@@ -276,4 +274,4 @@ interval:
           std::vector<uint8_t> d35c = {
             0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
           };
-          id(canbus_luxpower).send_data(0x35C, false, d35c);
+          id(canbus_luxpower).send_data(0x35c, false, d35c);
