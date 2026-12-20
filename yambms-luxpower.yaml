@@ -119,6 +119,40 @@ sensor:
       float i2 = std::isnan(id(bms_2_current).state) ? 0.0f : id(bms_2_current).state;
       return i1 + i2;
   - platform: template
+    name: "Pack Power W"
+    id: pack_power_w
+    unit_of_measurement: "W"
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: |-
+      float v1 = id(bms_1_voltage).state;
+      float v2 = id(bms_2_voltage).state;
+      float curr = id(pack_current).state;
+      if (std::isnan(curr)) return {};
+      float voltage = 0.0f;
+      if (!std::isnan(v1) && !std::isnan(v2)) {
+        voltage = (v1 + v2) / 2.0f;
+      } else if (!std::isnan(v1)) {
+        voltage = v1;
+      } else if (!std::isnan(v2)) {
+        voltage = v2;
+      } else {
+        return {};
+      }
+      return voltage * curr;
+  - platform: template
+    name: "Pack Discharge Load %"
+    id: pack_discharge_load_pct
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: |-
+      float curr = id(pack_current).state;
+      if (std::isnan(curr)) return {};
+      if (curr >= 0.0f) return 0.0f;
+      float pct = (-curr / 140.0f) * 100.0f;
+      return pct > 100.0f ? 100.0f : pct;
+  - platform: template
     name: "Pack Runtime Hours"
     id: pack_runtime_hours
     unit_of_measurement: "h"
