@@ -35,6 +35,8 @@ ota:
 
 web_server:
   port: 80
+  version: 3
+  ota: true
 
 external_components:
   - source: github://syssi/esphome-jbd-bms@main
@@ -116,6 +118,35 @@ sensor:
       float i1 = std::isnan(id(bms_1_current).state) ? 0.0f : id(bms_1_current).state;
       float i2 = std::isnan(id(bms_2_current).state) ? 0.0f : id(bms_2_current).state;
       return i1 + i2;
+  - platform: template
+    name: "Pack Runtime Hours"
+    id: pack_runtime_hours
+    unit_of_measurement: "h"
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      float soc = id(pack_soc).state;
+      float curr = id(pack_current).state;
+      if (std::isnan(soc) || std::isnan(curr)) return {};
+      if (curr >= -0.5f) return {};
+      float usable_ah = 300.0f * std::max(0.0f, (soc - 15.0f) / 100.0f);
+      float hours = usable_ah / (-curr);
+      return hours > 99.9f ? 99.9f : hours;
+  - platform: template
+    name: "Pack Charge Remaining Hours"
+    id: pack_charge_remaining_hours
+    unit_of_measurement: "h"
+    accuracy_decimals: 1
+    update_interval: 10s
+    lambda: |-
+      float soc = id(pack_soc).state;
+      float curr = id(pack_current).state;
+      if (std::isnan(soc) || std::isnan(curr)) return {};
+      if (curr <= 0.5f) return {};
+      if (soc >= 100.0f) return 0.0f;
+      float rem_ah = 300.0f * std::max(0.0f, (100.0f - soc) / 100.0f);
+      float hours = rem_ah / curr;
+      return hours > 99.9f ? 99.9f : hours;
 
 switch:
   - platform: template
